@@ -1,0 +1,210 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Reddit User Persona",
+  "description": "Schema for Reddit user persona output",
+  "type": "object",
+  "required": ["username", "summary", "personality", "interests", "communication_style", "engagement_patterns", "recommendations", "metadata"],
+  "properties": {
+    "username": {
+      "type": "string",
+      "description": "Reddit username"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Executive summary of the user persona (2-3 paragraphs)"
+    },
+    "personality": {
+      "type": "object",
+      "description": "Personality traits and characteristics",
+      "required": ["traits", "description"],
+      "properties": {
+        "traits": {
+          "type": "array",
+          "description": "List of key personality traits",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of personality profile"
+        }
+      }
+    },
+    "interests": {
+      "type": "object",
+      "description": "User interests and areas of expertise",
+      "required": ["primary", "secondary", "description"],
+      "properties": {
+        "primary": {
+          "type": "array",
+          "description": "Primary interests and topics",
+          "items": {
+            "type": "string"
+          }
+        },
+        "secondary": {
+          "type": "array",
+          "description": "Secondary interests and topics",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of interests and expertise"
+        }
+      }
+    },
+    "communication_style": {
+      "type": "object",
+      "description": "User's communication patterns and style",
+      "required": ["tone", "formality", "description"],
+      "properties": {
+        "tone": {
+          "type": "string",
+          "description": "Overall tone of communication (e.g., friendly, argumentative, informative)"
+        },
+        "formality": {
+          "type": "string",
+          "enum": ["very formal", "formal", "neutral", "casual", "very casual"],
+          "description": "Level of formality in communication"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of communication style"
+        }
+      }
+    },
+    "engagement_patterns": {
+      "type": "object",
+      "description": "How the user engages with others and communities",
+      "required": ["frequency", "interaction_type", "description"],
+      "properties": {
+        "frequency": {
+          "type": "string",
+          "enum": ["very frequent", "frequent", "moderate", "infrequent", "very infrequent"],
+          "description": "Frequency of user engagement"
+        },
+        "interaction_type": {
+          "type": "string",
+          "description": "Primary type of interaction (e.g., informative, questioning, debating)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of engagement patterns"
+        }
+      }
+    },
+    "recommendations": {
+      "type": "object",
+      "description": "Recommendations for engaging with this user",
+      "required": ["approach", "topics", "avoid"],
+      "properties": {
+        "approach": {
+          "type": "string",
+          "description": "Recommended approach for engagement"
+        },
+        "topics": {
+          "type": "array",
+          "description": "Recommended topics for engagement",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoid": {
+          "type": "array",
+          "description": "Topics or approaches to avoid",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sentiment": {
+      "type": "object",
+      "description": "Overall sentiment analysis",
+      "required": ["overall", "breakdown"],
+      "properties": {
+        "overall": {
+          "type": "number",
+          "description": "Overall sentiment score (-1 to 1)"
+        },
+        "breakdown": {
+          "type": "object",
+          "description": "Sentiment breakdown by category",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "description": "Key topics identified in user content",
+      "items": {
+        "type": "object",
+        "required": ["name", "keywords", "relevance"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Topic name"
+          },
+          "keywords": {
+            "type": "array",
+            "description": "Keywords associated with this topic",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relevance": {
+            "type": "number",
+            "description": "Relevance score (0-1)"
+          }
+        }
+      }
+    },
+    "citations": {
+      "type": "array",
+      "description": "Citations from user content supporting the analysis",
+      "items": {
+        "type": "object",
+        "required": ["text", "source", "context"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Quoted text"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source (post/comment ID or URL)"
+          },
+          "context": {
+            "type": "string",
+            "description": "Context or relevance of this citation"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Metadata about the persona generation",
+      "required": ["generated_at", "data_points", "confidence"],
+      "properties": {
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the persona was generated"
+        },
+        "data_points": {
+          "type": "integer",
+          "description": "Number of data points analyzed"
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence score for the persona (0-1)"
+        }
+      }
+    }
+  }
+}

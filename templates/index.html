@@ -1,0 +1,212 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit User Persona Agent</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding-top: 2rem; }
+        .loading { display: none; }
+        .result-container { display: none; margin-top: 2rem; }
+        .error-message { color: red; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">Reddit User Persona Agent</h1>
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Generate a Reddit User Persona</h5>
+                <form id="persona-form">
+                    <div class="mb-3">
+                        <label for="reddit-url" class="form-label">Reddit URL</label>
+                        <input type="text" class="form-control" id="reddit-url" name="reddit_url" 
+                               placeholder="https://www.reddit.com/user/username" required>
+                        <div class="form-text">Enter a Reddit user profile, subreddit, or post URL</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="output-format" class="form-label">Output Format</label>
+                        <select class="form-select" id="output-format" name="output_format">
+                            <option value="markdown" selected>Markdown</option>
+                            <option value="json">JSON</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Generate Persona</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="loading">
+            <div class="d-flex align-items-center">
+                <strong>Generating persona...</strong>
+                <div class="spinner-border ms-auto" role="status" aria-hidden="true"></div>
+            </div>
+            <p class="mt-2">This may take a few minutes depending on the amount of Reddit data.</p>
+        </div>
+        
+        <div class="error-message alert alert-danger"></div>
+        
+        <div class="result-container">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Persona Results</h5>
+                    <div>
+                        <button id="download-btn" class="btn btn-sm btn-success">Download</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="result-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('persona-form');
+            const loadingDiv = document.querySelector('.loading');
+            const resultContainer = document.querySelector('.result-container');
+            const resultContent = document.getElementById('result-content');
+            const errorMessage = document.querySelector('.error-message');
+            const downloadBtn = document.getElementById('download-btn');
+            
+            let currentResult = null;
+            let currentFormat = 'markdown';
+            
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const redditUrl = document.getElementById('reddit-url').value;
+                const outputFormat = document.getElementById('output-format').value;
+                currentFormat = outputFormat;
+                
+                // Show loading, hide results and errors
+                loadingDiv.style.display = 'block';
+                resultContainer.style.display = 'none';
+                errorMessage.style.display = 'none';
+                
+                try {
+                    const response = await fetch('/api/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            reddit_url: redditUrl,
+                            output_format: outputFormat
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (!response.ok) {
+                        throw new Error(data.detail || 'An error occurred');
+                    }
+                    
+                    currentResult = data;
+                    
+                    // Display the result
+                    if (outputFormat === 'markdown') {
+                        resultContent.innerHTML = marked.parse(data.output);
+                    } else {
+                        resultContent.innerHTML = `<pre>${JSON.stringify(data.persona, null, 2)}</pre>`;
+                    }
+                    
+                    // Show results, hide loading
+                    resultContainer.style.display = 'block';
+                    loadingDiv.style.display = 'none';
+                    
+                } catch (error) {
+                    console.error('Error:', error);
+                    errorMessage.textContent = error.message;
+                    errorMessage.style.display = 'block';
+                    loadingDiv.style.display = 'none';
+                }
+            });
+            
+            downloadBtn.addEventListener('click', function() {
+                if (!currentResult) return;
+                
+                // Create dropdown menu for download options
+                const dropdown = document.createElement('div');
+                dropdown.className = 'dropdown-menu show';
+                dropdown.style.position = 'absolute';
+                dropdown.style.transform = 'translate3d(0px, 40px, 0px)';
+                dropdown.style.top = '0px';
+                dropdown.style.left = '0px';
+                dropdown.style.willChange = 'transform';
+                
+                // Add options
+                const formats = [
+                    { name: 'Text File (.txt)', format: 'text' },
+                    { name: currentFormat === 'markdown' ? 'Markdown (.md)' : 'JSON (.json)', format: currentFormat }
+                ];
+                
+                formats.forEach(format => {
+                    const option = document.createElement('a');
+                    option.className = 'dropdown-item';
+                    option.href = '#';
+                    option.textContent = format.name;
+                    option.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        downloadFile(format.format);
+                        document.body.removeChild(dropdown);
+                    });
+                    dropdown.appendChild(option);
+                });
+                
+                // Position and show dropdown
+                document.body.appendChild(dropdown);
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function closeDropdown(e) {
+                    if (!dropdown.contains(e.target) && e.target !== downloadBtn) {
+                        if (document.body.contains(dropdown)) {
+                            document.body.removeChild(dropdown);
+                        }
+                        document.removeEventListener('click', closeDropdown);
+                    }
+                });
+                
+                // Function to download file
+                function downloadFile(format) {
+                    const username = currentResult.persona.username || 'reddit_user';
+                    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                    
+                    if (format === 'text' && currentResult.text_file_url) {
+                        // Use the server-generated text file
+                        window.location.href = currentResult.text_file_url;
+                    } else {
+                        // Generate file client-side
+                        const extension = format === 'markdown' ? 'md' : (format === 'json' ? 'json' : 'txt');
+                        const filename = `persona_${username}_${timestamp}.${extension}`;
+                        
+                        let content;
+                        if (format === 'markdown' || format === 'text') {
+                            content = currentResult.output;
+                        } else if (format === 'json') {
+                            content = JSON.stringify(currentResult.persona, null, 2);
+                        }
+                        
+                        const blob = new Blob([content], { type: 'text/plain' });
+                        const url = URL.createObjectURL(blob);
+                        
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+    
